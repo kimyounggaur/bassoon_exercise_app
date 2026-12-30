@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>바순 운지법 배우기 · 3D 체험 시안</title>
+<meta name="theme-color" content="#f3f6fc">
+<style>/*STYLE*/</style>
+</head>
+<body data-stage="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17.7" rx="3" ry="2.4" fill="currentColor" transform="rotate(-18 6 17.7)"/><ellipse cx="17" cy="15.7" rx="3" ry="2.4" fill="currentColor" transform="rotate(-18 17 15.7)"/></symbol>
+ <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9 9a3 3 0 1 1 4.3 2.6C12 12.3 12 13 12 14m0 3v.1"/></symbol>
+ <symbol id="keys" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2.8"/><path d="M5 9h.2M8.5 9h.2M12 9h.2M15.5 9h.2M19 9h.2M5 12h.2M8.5 12h.2M12 12h.2M15.5 12h.2M19 12h.2M8 15.5h8"/></symbol>
+ <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="M3 5c4-1 6-.5 9 1 3-1.5 5-2 9-1v14c-3.4-.9-6-.5-9 1-3-1.5-5.6-1.9-9-1zM12 6v14"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 5v5h5M4 9a8.5 8.5 0 1 1 .4 7"/></symbol>
+ <symbol id="timer" viewBox="0 0 24 24"><path d="M3.3 17A10 10 0 1 1 20.7 17H3.3zM12 13 7.5 9M12 5v1M5 13h1M18 13h1M17 8l-.7.7"/><circle cx="12" cy="13" r="1.2"/></symbol>
+ <symbol id="zoom" viewBox="0 0 24 24"><path d="m4 20 6-6m4-4 6-6M4 14v6h6M14 4h6v6"/></symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+ <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zM10 21h4M12 18v-6l-2-2m2 2 2-2"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/></symbol>
+</svg>
+<div class="app">
+ <header class="mast">
+  <div class="brand"><span class="mark"><svg class="i"><use href="#note"/></svg></span><h1>바순 운지법 배우기</h1></div>
+  <nav aria-label="학습 안내">
+   <button data-open="shortcuts" aria-label="단축키"><svg class="i"><use href="#keys"/></svg><span>단축키</span></button>
+   <button data-open="guide" aria-label="사용법"><svg class="i"><use href="#help"/></svg><span>사용법</span></button>
+  </nav>
+ </header>
+ <main>
+  <section class="now" aria-label="지금 배울 음">
+   <div class="row intro"><h2>지금 배울 음</h2><kbd id="key"></kbd></div>
+   <div class="score">
+    <div id="pitch" aria-live="polite"></div>
+    <div id="staff"></div>
+    <button id="listen" class="primary" title="가온 도 합성음으로 만든 참고음"><svg class="i"><use href="#speaker"/></svg><span>소리 듣기</span></button>
+   </div>
+  </section>
+  <section class="stage" aria-label="손가락 학습 무대">
+   <div class="row tools"><h2><svg class="i"><use href="#cube"/></svg><span id="stageTitle">손가락 학습 무대</span><span id="mobileTitle">3D 운지</span></h2>
+    <div class="views">
+     <button id="quad" aria-pressed="true"><svg class="i"><use href="#grid"/></svg>네 곳</button>
+     <button id="front" aria-pressed="false">정면</button>
+     <button data-open="detail"><svg class="i"><use href="#map"/></svg>운지표</button>
+    </div>
+   </div>
+   <div class="scene" id="scene">
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <div class="panes" id="panes"></div>
+    <div id="poster"><img alt="손가락 네 곳의 운지 그림" id="still"></div>
+    <div id="orbitBar" hidden><button id="leave"><svg class="i"><use href="#back"/></svg>네 곳</button><span id="orbitName"></span><button id="straight" aria-label="시점 초기화"><svg class="i"><use href="#reset"/></svg></button></div>
+   </div>
+   <div class="legend"><span><i class="dot hold"></i>누르는 키</span><span><i class="dot move"></i><span id="moveText">잠깐 누르는 키</span></span><small id="status">3D 준비 중</small></div>
+  </section>
+  <section class="learn" aria-label="운지 안내와 보기 속도">
+   <button id="tip" data-open="detail"><svg class="i"><use href="#bulb"/></svg><span id="instruction"></span><svg class="i"><use href="#chevron"/></svg></button>
+   <div class="settings">
+    <button id="slow" aria-pressed="false"><svg class="i"><use href="#timer"/></svg>천천히 보기</button>
+    <button id="replay"><svg class="i"><use href="#reset"/></svg><span>다시 보기</span></button>
+   </div>
+  </section>
+  <section class="choose" aria-label="음 선택">
+   <div class="row selectHead"><h2>음 선택</h2><span id="range"></span></div>
+   <div id="bank" role="group" aria-label="음 묶음"><button data-bank="0">낮은 계이름</button><button data-bank="1">높은 계이름</button><button data-bank="2">반음</button></div>
+   <div id="pad" role="group" aria-label="계이름 버튼"></div>
+  </section>
+ </main>
+ <footer><span>독일식 바순 <b>·</b> 기본 운지 시안</span><button data-open="credits">자료와 이용 조건</button></footer>
+</div>
+<dialog id="sheet" aria-labelledby="heading">
+ <div class="row dialogHead"><h2 id="heading"></h2><button id="dismiss" aria-label="닫기"><svg class="i"><use href="#close"/></svg></button></div>
+ <section id="body"></section>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<template id="licenses"><!--LICENSES--></template>
+<script>/*MODEL*/</script>
+<script>
+'use strict';
+const data=/*DATA*/;
+/*UI*/
+</script>
+</body>
+</html>

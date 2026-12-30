@@ -1,0 +1,13 @@
+{
+  "name": "bassoon-exercise-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "독일식 바순 운지를 익히는 모바일 3D 체험 시안",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:3d": "esbuild src/3d/stage.js --bundle --format=iife --minify --target=es2020 --outfile=assets/stage.bundle.js && node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
