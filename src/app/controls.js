@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const {notes,keys,g}=data;
+Object.assign(notes,LOW_NOTES);
 const groups=[['C4','D4','E4','F4','G4','A4','B4','C5'],['C5','D5','E5','F5','G5'],['Cs4','Eb4','Fs4','Gs4','Bb4','Cs5','Eb5','Fs5']];
 const modifiers=['Ctrl','Shift','Alt'];
 const views={left:'왼손',thumb_left:'왼엄지',right:'오른손',thumb_right:'오른엄지'};
@@ -27,6 +28,7 @@ const actions={
  Fs5:'왼엄지로 두 키를 누르고 양손 검지는 띄워요.',
  G5:'왼엄지로 높은 라 키를 누르고 왼손 검지 구멍을 막아요.'
 };
+for(const k in LOW_NOTES)actions[k]=LOW_NOTES[k].how;
 let group=0, id='C4', previous=null, view='four', slow=false, stage=null;
 let markTimer,toastTimer,ctx,buffer,voice,sequence=0;
 const pitchName=k=>k==='C4'?'가온 도':k==='C5'?'높은 도':notes[k].sol;
@@ -86,10 +88,11 @@ function refreshPanes(){
  $('scene').classList.toggle('single',!grid);
  $('panes').className='panes'+(grid?'':' orbit');
  $('orbitBar').hidden=grid;
+ $('leave').lastChild.textContent=songs.mode==='on'?'두 손':'네 곳';
  $('quad').setAttribute('aria-pressed',grid);
  $('front').setAttribute('aria-pressed',view==='front');
  if(grid){
-  $('panes').innerHTML=Object.entries(views).map(([v,label])=>'<button class="pane" data-view="'+v+'"><span class="lens"></span><span class="badge">'+label+'</span><span class="zoom">'+icon('zoom')+'</span><span class="cap"></span></button>').join('');
+  $('panes').innerHTML=Object.entries(views).filter(([v])=>songs.mode!=='on'||!v.startsWith('thumb')).map(([v,label])=>'<button class="pane" data-view="'+v+'"><span class="lens"></span><span class="badge">'+label+'</span><span class="zoom">'+icon('zoom')+'</span><span class="cap"></span></button>').join('');
   stage.setPanes(Array.from($('panes').children,el=>({view:el.dataset.view,el:el.firstElementChild})));
  }else{
   $('panes').innerHTML='<div class="whole"></div>';
@@ -98,7 +101,7 @@ function refreshPanes(){
  updateLabels();
 }
 function updateLabels(){
- const delta=changed().map(paneOf);
+ const delta=(songs.mode==='on'?songs.next:changed()).map(paneOf);
  for(const el of $('panes').querySelectorAll('.pane')){
   const v=el.dataset.view,label=words(v);
   el.setAttribute('aria-label',views[v]+' '+words(v,true)+' · 확대');
@@ -128,15 +131,16 @@ function makePad(){
 }
 function render(){
  const p=notes[id];
- document.querySelectorAll('[data-bank]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bank===group));
- $('key').textContent=modifiers[group]+' + '+(groups[group].indexOf(id)+1);
+ document.querySelectorAll('[data-bank]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bank===(songs.mode?3:group)));
+ $('key').textContent=groups[group].includes(id)?modifiers[group]+' + '+(groups[group].indexOf(id)+1):'';
  $('pitch').innerHTML='<strong>'+pitchName(id)+'</strong><b>'+p.name+(aliases[id]?'<small>= '+aliases[id]+'</small>':'')+'</b>';
- $('instruction').textContent=advice();
- $('range').textContent=['C4 – C5','C5 – G5','C♯4 – F♯5'][group];
+ $('instruction').textContent=songs.mode==='on'?songs.text:advice();
+ $('range').textContent=['C4 – C5','C5 – G5','C♯4 – F♯5','G2 – G3'][songs.mode?3:group];
  $('still').src=p.pic;
  $('still').alt=pitchName(id)+' '+p.name+' · '+Object.keys(views).map(v=>views[v]+' '+words(v,true)).join(', ');
  $('moveText').textContent=id==='C4'?(previous?'바뀐 키 · 플릭':'잠깐 누르는 키'):'바뀐 키';
  if(document.body.dataset.stage==='flat')$('moveText').textContent='잠깐 누르는 키';
+ if(songs.mode==='on')$('moveText').textContent='다음에 바뀔 키';
  $('listen').setAttribute('aria-label',p.name+' 참고음 듣기');
  score();makePad();updateLabels();
 }
@@ -151,6 +155,10 @@ function animate(){
  else stage.setNote(id,{instant:true});
  updateLabels();
  markTimer=setTimeout(()=>document.querySelectorAll('.changed').forEach(el=>el.classList.remove('changed')),slow?4050:2850);
+}
+function place(target){
+ if(target!==id){previous=id;id=target;}
+ render();
 }
 function pick(bank,index){
  const target=groups[bank]?.[index];
@@ -175,6 +183,7 @@ function stopSound(){
  $('listen').classList.remove('playing');
 }
 async function listen(){
+ if(LOW_NOTES[id]){songs.sound();return;}
  stopSound();
  const token=sequence;
  try{
@@ -193,6 +202,7 @@ async function listen(){
 }
 function show(kind){
  let title='',body='';
+ songs.pause();
  if(kind==='detail'){
   title=pitchName(id)+' '+notes[id].name+' 운지표';
   const optional=Object.keys(keys).filter(k=>state(id)[k]==='opt').map(k=>keys[k].join(' '));
@@ -215,10 +225,10 @@ function show(kind){
   body='<h3>Ctrl + 1~8 · 낮은 계이름</h3><p>도 C4부터 한 음씩 올라가 8에서 높은 도 C5에 도착해요.</p><h3>Shift + 1~5 · 높은 계이름</h3><p>높은 도 C5, 레 D5, 미 E5, 파 F5, 솔 G5</p><h3>Alt + 1~8 · 반음</h3><p>1~5는 C♯4, E♭4, F♯4, G♯4, B♭4<br>6~8은 C♯5, E♭5, F♯5</p><h3>지금 고른 음역에서</h3><p>숫자만 누르면 해당 순서의 음을 골라요. ← → 로 음을 옮기고 Space로 참고음을 들어요. 버튼에 초점이 있으면 Space는 버튼을 실행해요.</p><p class="notice">웹 브라우저가 Ctrl + 숫자 등을 탭 이동에 쓸 수 있어요. 이때는 화면에서 음역을 고른 뒤 숫자만 눌러 보세요.</p>';
  }else if(kind==='guide'){
   title='바순 운지 따라 하기';
-  body='<h3>1. 아래에서 음을 골라요</h3><p>가온 도(C4)에서 시작해요. 낮은 계이름과 높은 계이름에 모두 있는 C5는 같은 음이에요. 이 묶음은 연습 순서를 구분해요.</p><h3>2. 앞손가락과 뒤쪽 엄지를 함께 봐요</h3><p>청록색은 누르는 키, 주황색은 바뀐 키 또는 짧게 누르는 키예요. 네 칸 중 하나를 누르면 확대되고 손가락으로 돌려 볼 수 있어요. 원래 자리로 돌아가려면 ‘네 곳’을 눌러요.</p><h3>3. 시에서 높은 도로 가 봐요</h3><p>낮은 계이름에서 시(B4)와 도(C5)를 차례로 눌러 보세요. 왼손 중지만 떼는 동작을 ‘천천히 보기’로 확인할 수 있어요. 운지표에는 바꿀 곳과 각 키의 이름이 나와요.</p><h3>음자리표와 소리</h3><p>솔4부터 테너음자리표, 도5부터 높은음자리표를 써요. 오선과 듣기의 음높이는 같아요. 참고음은 제공된 가온 도 합성음의 재생 속도를 바꿔 만들었어요.</p><p class="notice">독일식 바순의 기본 운지 시안입니다. 반 구멍을 여는 정도와 플릭 타이밍, 고음 운지는 선생님과 확인하세요.</p>';
+  body='<h3>1. 아래에서 음을 골라요</h3><p>가온 도(C4)에서 시작해요. 낮은 계이름과 높은 계이름에 모두 있는 C5는 같은 음이에요. 이 묶음은 연습 순서를 구분해요.</p><h3>2. 앞손가락과 뒤쪽 엄지를 함께 봐요</h3><p>청록색은 누르는 키, 주황색은 바뀐 키 또는 짧게 누르는 키예요. 네 칸 중 하나를 누르면 확대되고 손가락으로 돌려 볼 수 있어요. 원래 자리로 돌아가려면 ‘네 곳’을 눌러요.</p><h3>3. 시에서 높은 도로 가 봐요</h3><p>낮은 계이름에서 시(B4)와 도(C5)를 차례로 눌러 보세요. 왼손 중지만 떼는 동작을 ‘천천히 보기’로 확인할 수 있어요. 운지표에는 바꿀 곳과 각 키의 이름이 나와요.</p><h3>4. 곡을 따라 연주해요</h3><p>아래의 ‘곡’에서 곡을 고르면 듣기, 한 음씩, 어려운 곳, 따라 연주의 네 걸음으로 익혀요. 여기서는 주황색이 다음에 바뀔 키예요. 곡에는 더 낮은 솔(G2)부터 솔(G3)까지 일곱 음을 써요. 맞게 불었는지는 앱이 듣지 않아요. 조와 운지, 숨 쉬는 자리는 강사 확인 전이에요.</p><h3>음자리표와 소리</h3><p>솔4부터 테너음자리표, 도5부터 높은음자리표를 써요. 오선과 듣기의 음높이는 같아요. 참고음은 제공된 가온 도 합성음의 재생 속도를 바꿔 만들었어요.</p><p class="notice">독일식 바순의 기본 운지 시안입니다. 반 구멍을 여는 정도와 플릭 타이밍, 고음 운지는 선생님과 확인하세요.</p>';
  }else{
   title='자료와 이용 조건';
-  body='<h3>바순 운지법 배우기 · 체험 시안</h3><p>제공된 독일식 운지 자료 0.3.1과 3D 손 자료, 웹앱의 네 화면 렌더러를 연결했어요. 가온 도부터 높은 솔까지 20개 기본 운지를 담았습니다. 손과 키의 위치는 교육용 모형으로, 강사 검수 전입니다.</p><h3>음원</h3><p>제공된 표준 C4 합성음의 높이를 바꾼 참고음입니다. 특히 고음의 음색이 실제 악기와 다를 수 있어요.</p><h3>참고 자료</h3><p><a href="https://github.com/kimyounggaur/Recorder_Fingering_Edu" target="_blank" rel="noreferrer">리코더 운지법 배우기</a> · <a href="https://www.yamaha.com/en/musical_instrument_guide/common/images/bassoon/fingering.pdf" target="_blank" rel="noreferrer">Yamaha 바순 운지표</a> · <a href="https://www.idrs.org/resources/BSNFING/BsnFingerings.pdf" target="_blank" rel="noreferrer">IDRS 독일식 바순 운지표</a></p><details><summary>원본 두 묶음의 라이선스와 출처</summary><pre></pre></details>';
+  body='<h3>바순 운지법 배우기 · 체험 시안</h3><p>제공된 독일식 운지 자료 0.3.1과 3D 손 자료, 웹앱의 네 화면 렌더러를 연결했어요. 가온 도부터 높은 솔까지 20개 기본 운지를 담았습니다. 손과 키의 위치는 교육용 모형으로, 강사 검수 전입니다.</p><h3>음원</h3><p>제공된 표준 C4 합성음의 높이를 바꾼 참고음입니다. 특히 고음의 음색이 실제 악기와 다를 수 있어요. '+(Object.keys(data.low).length?'곡에 쓰는 낮은 음도 제공된 합성음이에요.':'곡에 쓰는 낮은 음은 앱이 계산해서 만든 소리예요.')+'</p><h3>곡</h3><p>저작권이 끝난 가락만, 가사 없이 계이름과 박으로 새로 적었어요. 원곡은 곡을 열면 나와요.</p><h3>참고 자료</h3><p><a href="https://github.com/kimyounggaur/Recorder_Fingering_Edu" target="_blank" rel="noreferrer">리코더 운지법 배우기</a> · <a href="https://www.yamaha.com/en/musical_instrument_guide/common/images/bassoon/fingering.pdf" target="_blank" rel="noreferrer">Yamaha 바순 운지표</a> · <a href="https://www.idrs.org/resources/BSNFING/BsnFingerings.pdf" target="_blank" rel="noreferrer">IDRS 독일식 바순 운지표</a></p><details><summary>원본 두 묶음의 라이선스와 출처</summary><pre></pre></details>';
  }
  $('heading').textContent=title;$('body').innerHTML=body;
  if(kind==='credits')$('body').querySelector('pre').textContent=$('licenses').content.textContent;
@@ -245,14 +255,17 @@ $('panes').onclick=e=>{const pane=e.target.closest('button');if(pane)setView(pan
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b)pick(group,groups[group].indexOf(b.dataset.id))};
 $('bank').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- const n=+b.dataset.bank;
- if(n!==group)pick(n,0);
+ const n=+b.dataset.bank,was=songs.mode;
+ if(n===3){songs.list();return;}
+ songs.leave();
+ if(was||n!==group)pick(n,0);
 };
 document.addEventListener('keydown',e=>{
  if($('sheet').open||e.repeat||e.defaultPrevented||e.isComposing||e.keyCode===229||e.metaKey||e.getModifierState?.('AltGraph')||e.target.isContentEditable||e.target.closest('input,select,textarea'))return;
  const count=Number(e.ctrlKey)+Number(e.shiftKey)+Number(e.altKey);
  if(count>1)return;
  const digit=/^(?:Digit|Numpad)([1-8])$/.exec(e.code)?.[1];
+ if(songs.key(e,digit,!count))return;
  if(digit){
   const n=e.ctrlKey?0:e.shiftKey?1:e.altKey?2:group;
   if(!groups[n][+digit-1])return;
@@ -280,6 +293,8 @@ function flat(){
  document.querySelector('.settings').hidden=true;
  $('moveText').textContent='잠깐 누르는 키';
 }
+const songs=createSongs({$,notes,keys,icon,inform,place,tones:createTones({audio:()=>ctx??=new AudioContext(),notes,files:data.low}),
+ stage:()=>stage,current:()=>id,zoomed:()=>view!=='four',panes:()=>{view='four';refreshPanes()},quiet:stopSound});
 async function init(){
  controls(false);
  render();

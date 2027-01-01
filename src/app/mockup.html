@@ -22,6 +22,8 @@
  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zM10 21h4M12 18v-6l-2-2m2 2 2-2"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.6" fill="currentColor"/></symbol>
  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/></symbol>
 </svg>
 <div class="app">
@@ -35,6 +37,7 @@
  <main>
   <section class="now" aria-label="지금 배울 음">
    <div class="row intro"><h2>지금 배울 음</h2><kbd id="key"></kbd></div>
+   <div class="row" id="songHead" hidden><button id="songName" aria-label="곡 고르기로"><b></b><svg class="i"><use href="#chevron"/></svg></button><div class="lines"><button id="prevLine" aria-label="앞줄"><svg class="i"><use href="#back"/></svg></button><span id="lineNo"></span><button id="nextLine" aria-label="다음 줄"><svg class="i"><use href="#chevron"/></svg></button><button id="songClose" aria-label="곡 닫기"><svg class="i"><use href="#close"/></svg></button></div></div>
    <div class="score">
     <div id="pitch" aria-live="polite"></div>
     <div id="staff"></div>
@@ -53,9 +56,10 @@
     <canvas id="canvas" aria-hidden="true"></canvas>
     <div class="panes" id="panes"></div>
     <div id="poster"><img alt="손가락 네 곳의 운지 그림" id="still"></div>
+    <b id="count" aria-hidden="true"></b>
     <div id="orbitBar" hidden><button id="leave"><svg class="i"><use href="#back"/></svg>네 곳</button><span id="orbitName"></span><button id="straight" aria-label="시점 초기화"><svg class="i"><use href="#reset"/></svg></button></div>
    </div>
-   <div class="legend"><span><i class="dot hold"></i>누르는 키</span><span><i class="dot move"></i><span id="moveText">잠깐 누르는 키</span></span><small id="status">3D 준비 중</small></div>
+   <div class="legend"><span><i class="dot hold"></i>누르는 키</span><span><i class="dot move"></i><span id="moveText">잠깐 누르는 키</span></span><span id="thumb">왼엄지: 위스퍼 키 계속</span><small id="status">3D 준비 중</small></div>
   </section>
   <section class="learn" aria-label="운지 안내와 보기 속도">
    <button id="tip" data-open="detail"><svg class="i"><use href="#bulb"/></svg><span id="instruction"></span><svg class="i"><use href="#chevron"/></svg></button>
@@ -66,8 +70,10 @@
   </section>
   <section class="choose" aria-label="음 선택">
    <div class="row selectHead"><h2>음 선택</h2><span id="range"></span></div>
-   <div id="bank" role="group" aria-label="음 묶음"><button data-bank="0">낮은 계이름</button><button data-bank="1">높은 계이름</button><button data-bank="2">반음</button></div>
+   <div id="bank" role="group" aria-label="음 묶음"><button data-bank="0">낮은 계이름</button><button data-bank="1">높은 계이름</button><button data-bank="2">반음</button><button data-bank="3">곡</button></div>
    <div id="pad" role="group" aria-label="계이름 버튼"></div>
+   <div id="book" role="group" aria-label="곡 고르기" hidden></div>
+   <div id="song" hidden><ol id="strip" aria-label="계이름 줄"></ol><div id="steps" role="group" aria-label="곡을 익히는 네 걸음"></div><div id="acts"></div></div>
   </section>
  </main>
  <footer><span>독일식 바순 <b>·</b> 기본 운지 시안</span><button data-open="credits">자료와 이용 조건</button></footer>
